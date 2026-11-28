@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="hybrid">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Catat Keuangan Harian</title>
+<meta name="theme-color" content="#1E2430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Catat Keuangan">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --grad-primary: linear-gradient(135deg, #2D8CE6 0%, #1DB5A0 100%);
+    --income-color: #16A085;
+    --income-bg: #DDF7F2;
+    --expense-color: #E05246;
+    --expense-bg: #FDE5E2;
+    --expense-pill: #EE7566;
+    --income-pill: #1FB5A0;
+  }
+
+  /* Theme 1: Hybrid (Dark Navy Header + Clean Light Body - Default from mockup) */
+  [data-theme="hybrid"] {
+    --outer-bg: #E8EEF5;
+    --app-bg: #F5F7FA;
+    --header-bg: #1E2430;
+    --header-text: #FFFFFF;
+    --header-sub: #9BA5B7;
+    --surface: #FFFFFF;
+    --surface-2: #F0F3F7;
+    --surface-hover: #E7ECF3;
+    --border: #E3E8EF;
+    --text-main: #18202C;
+    --text-muted: #647084;
+    --nav-bg: #FFFFFF;
+    --nav-border: #E5EAF0;
+    --fab-bg: #1E2430;
+    --fab-text: #FFFFFF;
+    --input-bg: #FFFFFF;
+    --chart-grid: rgba(100, 112, 132, 0.14);
+    --chart-tick: #647084;
+    --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.05);
+  }
+
+  /* Theme 2: Full Dark Mode (Navy Dark from middle mockup) */
+  [data-theme="dark"] {
+    --outer-bg: #0D1117;
+    --app-bg: #161B24;
+    --header-bg: #161B24;
+    --header-text: #F8FAFC;
+    --header-sub: #8E9AAF;
+    --surface: #212836;
+    --surface-2: #2A3242;
+    --surface-hover: #323C4F;
+    --border: #313A4C;
+    --text-main: #F1F5F9;
+    --text-muted: #94A3B8;
+    --nav-bg: #1C222E;
+    --nav-border: #2B3344;
+    --fab-bg: #23B2A5;
+    --fab-text: #FFFFFF;
+    --input-bg: #242C3B;
+    --chart-grid: rgba(148, 163, 184, 0.14);
+    --chart-tick: #94A3B8;
+    --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.25);
+    --income-bg: rgba(29, 181, 160, 0.18);
+    --expense-bg: rgba(238, 117, 102, 0.18);
+  }
+
+  /* Theme 3: Full Light Mode (Crisp White from right mockup) */
+  [data-theme="light"] {
+    --outer-bg: #EBF0F5;
+    --app-bg: #F8FAFC;
+    --header-bg: #FFFFFF;
+    --header-text: #18202C;
+    --header-sub: #647084;
+    --surface: #FFFFFF;
+    --surface-2: #F1F4F8;
+    --surface-hover: #E6EBF2;
+    --border: #E2E8F0;
+    --text-main: #18202C;
+    --text-muted: #647084;
+    --nav-bg: #FFFFFF;
+    --nav-border: #E5EAF0;
+    --fab-bg: #1E2430;
+    --fab-text: #FFFFFF;
+    --input-bg: #FFFFFF;
+    --chart-grid: rgba(100, 112, 132, 0.14);
+    --chart-tick: #647084;
+    --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100vw;
+    font-family: var(--font-main);
+    background-color: var(--outer-bg);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background-color: var(--app-bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.12);
+  }
+
+  .header-band {
+    background-color: var(--header-bg);
+    color: var(--header-text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  [data-theme="hybrid"] .header-curved {
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+  }
+
+  .balance-card {
+    background: var(--grad-primary);
+    color: #FFFFFF;
+    border-radius: 22px;
+    box-shadow: 0 12px 28px rgba(34, 155, 198, 0.28);
+  }
+
+  .card-surface {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .input-surface {
+    background-color: var(--input-bg);
+    border: 1.5px solid var(--border);
+    color: var(--text-main);
+    border-radius: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .input-surface:focus-within,
+  .input-surface:focus {
+    outline: none;
+    border-color: #23A6C8;
+    box-shadow: 0 0 0 3px rgba(35, 166, 200, 0.15);
+  }
+
+  .btn-gradient {
+    background: var(--grad-primary);
+    color: #FFFFFF;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-gradient:active {
+    transform: scale(0.98);
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background-color: var(--nav-bg);
+    border-top: 1px solid var(--nav-border);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .fab-btn {
+    background-color: var(--fab-bg);
+    color: var(--fab-text);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+    transition: transform 0.18s ease, background-color 0.2s ease;
+  }
+
+  .fab-btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .fab-btn:active {
+    transform: scale(0.94);
+  }
+
+  .nav-item {
+    color: var(--text-muted);
+    transition: color 0.18s ease;
+  }
+
+  .nav-item.active {
+    color: #2396D8;
+  }
+
+  .cat-tile {
+    background-color: var(--surface-2);
+    border: 1.5px solid transparent;
+    color: var(--text-main);
+    border-radius: 14px;
+    transition: all 0.18s ease;
+  }
+
+  .cat-tile:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .cat-tile.selected-expense {
+    background-color: var(--expense-bg);
+    border-color: var(--expense-pill);
+    color: var(--expense-color);
+  }
+
+  .cat-tile.selected-income {
+    background-color: var(--income-bg);
+    border-color: var(--income-pill);
+    color: var(--income-color);
+  }
+
+  .pay-pill {
+    background-color: var(--surface-2);
+    border: 1.5px solid transparent;
+    color: var(--text-muted);
+    transition: all 0.18s ease;
+  }
+
+  .pay-pill.selected {
+    background-color: rgba(35, 166, 200, 0.12);
+    border-color: #23A6C8;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .toast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120%);
+    z-index: 80;
+    background-color: #1E2430;
+    color: #FFFFFF;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    opacity: 0;
+    pointer-events: none;
+    max-width: 90%;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(3px);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .sheet-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100vw;
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+  }
+
+  .sheet-panel {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    background-color: var(--app-bg);
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(32px); opacity: 0.7; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    justify-content: center;
+    background-color: var(--outer-bg);
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+
+  .splash-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash-inner {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    background: linear-gradient(160deg, #161B24 0%, #1E293B 55%, #0F4C5C 100%);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+  }
+
+  .splash-logo {
+    width: 76px;
+    height: 76px;
+    border-radius: 22px;
+    background: var(--grad-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 16px 36px rgba(29, 181, 160, 0.35);
+    animation: splashPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes splashPop {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .splash-bar-track {
+    width: 132px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+    margin-top: 28px;
+  }
+
+  .splash-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38BDF8, #2DD4BF);
+    animation: splashLoad 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  @keyframes splashLoad {
+    0% { width: 0%; }
+    60% { width: 72%; }
+    100% { width: 100%; }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="splash-screen" class="splash-screen" aria-label="Memuat aplikasi">
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+      </svg>
+    </div>
+    <h2 class="text-xl font-extrabold tracking-tight mt-5">Catat Keuangan Harian</h2>
+    <p class="text-xs mt-1.5 opacity-75">Cepat, minimalis &amp; rapi setiap hari</p>
+    <div class="splash-bar-track">
+      <div class="splash-bar-fill"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="app-shell">
+
+  <!-- ==================== VIEW 1: BERANDA ==================== -->
+  <section id="view-home" class="flex-1 pb-28">
+    <div class="header-band header-curved px-5 pt-6 pb-16">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 id="home-title" class="text-xl font-bold tracking-tight">Catat Keuangan Harian</h1>
+          <p id="home-date-sub" class="text-xs mt-0.5" style="color: var(--header-sub);"></p>
+        </div>
+        <button id="btn-quick-theme" type="button" title="Ganti Tema (Hybrid / Dark / Light)"
+          class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+          style="background: rgba(148, 163, 184, 0.16); color: var(--header-text);">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="px-5 -mt-12 space-y-5">
+      <!-- Total Saldo Card -->
+      <div class="balance-card p-5 text-center">
+        <p class="text-xs font-medium opacity-90">Total Saldo Anda</p>
+        <div id="home-balance" class="text-3xl font-extrabold tracking-tight mt-1 tabular-nums">Rp 0</div>
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button id="btn-quick-income" type="button"
+            class="min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2.5 sm:px-3 rounded-full text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-transform active:scale-95"
+            style="background: #DCF7F1; color: #0E7C6B;">
+            <span class="w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-white" style="background: #1FB5A0;">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="truncate">Pemasukan</span>
+          </button>
+          <button id="btn-quick-expense" type="button"
+            class="min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2.5 sm:px-3 rounded-full text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-transform active:scale-95"
+            style="background: #FDE4E1; color: #C63B30;">
+            <span class="w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-white" style="background: #EE7566;">
+              <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="truncate">Pengeluaran</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ringkasan Bulan Ini Chart -->
+      <div class="card-surface p-4">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-bold leading-snug">Ringkasan Bulan Ini</h2>
+            <p id="home-month-summary" class="text-xs mt-0.5 tabular-nums truncate" style="color: var(--text-muted);"></p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0 pt-0.5 text-[11px] font-medium" style="color: var(--text-muted);">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#1FB5A0;"></span>Masuk</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#EE7566;"></span>Keluar</span>
+          </div>
+        </div>
+        <div class="relative h-52 w-full">
+          <canvas id="homeChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Transaksi Terakhir -->
+      <div>
+        <div class="flex items-center justify-between mb-3 px-0.5">
+          <h2 class="text-base font-bold">Transaksi Terakhir</h2>
+          <button id="btn-see-all" type="button" class="text-xs font-semibold" style="color: #2396D8;">
+            Lihat Semua
+          </button>
+        </div>
+        <div id="home-recent-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: LAPORAN ==================== -->
+  <section id="view-reports" class="flex-1 pb-28 hidden">
+    <div class="header-band px-5 pt-6 pb-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Laporan Keuangan</h1>
+          <p class="text-xs mt-0.5" style="color: var(--header-sub);">Analisis arus kas &amp; riwayat transaksi</p>
+        </div>
+        <button id="btn-report-export" type="button"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-opacity hover:opacity-90"
+          style="background: rgba(29, 181, 160, 0.22); color: #5EEAD4;">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>CSV</span>
+        </button>
+      </div>
+
+      <!-- Period Selector -->
+      <div class="grid grid-cols-3 gap-2 mt-4 p-1 rounded-xl" style="background: rgba(148, 163, 184, 0.14);">
+        <button type="button" data-period="month" class="period-btn py-2 rounded-lg text-xs font-semibold transition-all">Bulan Ini</button>
+        <button type="button" data-period="3months" class="period-btn py-2 rounded-lg text-xs font-semibold transition-all">3 Bulan</button>
+        <button type="button" data-period="all" class="period-btn py-2 rounded-lg text-xs font-semibold transition-all">Semua</button>
+      </div>
+    </div>
+
+    <div class="px-5 pt-5 space-y-5">
+      <!-- 3 Summary KPIs (Responsive 2+1 layout to prevent overflow on huge Rupiah amounts) -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="card-surface p-3.5 min-w-0 overflow-hidden">
+          <p class="text-[11px] font-medium" style="color: var(--text-muted);">Pemasukan</p>
+          <p id="rep-income" class="text-sm sm:text-base font-bold mt-1 tabular-nums break-words leading-snug" style="color: var(--income-color);">Rp 0</p>
+        </div>
+        <div class="card-surface p-3.5 min-w-0 overflow-hidden">
+          <p class="text-[11px] font-medium" style="color: var(--text-muted);">Pengeluaran</p>
+          <p id="rep-expense" class="text-sm sm:text-base font-bold mt-1 tabular-nums break-words leading-snug" style="color: var(--expense-color);">Rp 0</p>
+        </div>
+        <div class="card-surface p-3.5 col-span-2 min-w-0 overflow-hidden flex items-center justify-between gap-3">
+          <p class="text-xs font-medium shrink-0" style="color: var(--text-muted);">Selisih (Arus Kas)</p>
+          <p id="rep-net" class="text-sm sm:text-base font-extrabold tabular-nums text-right break-all leading-snug">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Category Breakdown Chart -->
+      <div class="card-surface p-4">
+        <h2 class="text-sm font-bold mb-3">Proporsi Pengeluaran per Kategori</h2>
+        <div id="rep-chart-wrap" class="relative h-52 w-full">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div id="rep-category-bars" class="mt-4 space-y-2.5"></div>
+      </div>
+
+      <!-- Search & Filter History -->
+      <div class="space-y-3">
+        <h2 class="text-base font-bold">Riwayat Transaksi</h2>
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--text-muted);"></i>
+          <input id="rep-search" type="text" placeholder="Cari catatan atau kategori..."
+            class="input-surface w-full pl-10 pr-4 py-2.5 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="rep-filter-type" class="input-surface px-3 py-2.5 text-xs font-medium">
+            <option value="all">Semua Tipe</option>
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+          </select>
+          <select id="rep-filter-payment" class="input-surface px-3 py-2.5 text-xs font-medium">
+            <option value="all">Semua Metode</option>
+            <option value="Tunai/Cash">Tunai/Cash</option>
+            <option value="Debit/Transfer">Debit/Transfer</option>
+            <option value="E-Wallet">E-Wallet</option>
+          </select>
+        </div>
+        <div id="rep-tx-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: KATEGORI ==================== -->
+  <section id="view-categories" class="flex-1 pb-28 hidden">
+    <div class="header-band px-5 pt-6 pb-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Kelola Kategori</h1>
+          <p class="text-xs mt-0.5" style="color: var(--header-sub);">Atur kategori pengeluaran &amp; pemasukan</p>
+        </div>
+        <button id="btn-open-add-cat" type="button"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold btn-gradient">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Baru</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-4 p-1 rounded-xl" style="background: rgba(148, 163, 184, 0.14);">
+        <button type="button" data-cattype="expense" class="cat-tab-btn py-2 rounded-lg text-xs font-semibold transition-all">Pengeluaran</button>
+        <button type="button" data-cattype="income" class="cat-tab-btn py-2 rounded-lg text-xs font-semibold transition-all">Pemasukan</button>
+      </div>
+    </div>
+
+    <div class="px-5 pt-5">
+      <div id="cat-manage-list" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: PENGATURAN ==================== -->
+  <section id="view-settings" class="flex-1 pb-28 hidden">
+    <div class="header-band px-5 pt-6 pb-5">
+      <h1 class="text-xl font-bold tracking-tight">Pengaturan</h1>
+      <p class="text-xs mt-0.5" style="color: var(--header-sub);">Tema tampilan, profil sapaan &amp; ekspor data</p>
+    </div>
+
+    <div class="px-5 pt-5 space-y-5">
+      <!-- Theme Picker -->
+      <div class="card-surface p-4">
+        <h2 class="text-sm font-bold mb-1">Mode Tema Tampilan</h2>
+        <p class="text-xs mb-3" style="color: var(--text-muted);">Pilih gaya sesuai 3 variasi mockup Anda.</p>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-set-theme="hybrid" class="theme-opt-btn p-3 rounded-xl border text-center transition-all">
+            <div class="w-full h-8 rounded-lg overflow-hidden border mb-2 flex flex-col" style="border-color: var(--border);">
+              <div class="h-3.5 w-full" style="background:#1E2430;"></div>
+              <div class="flex-1 w-full" style="background:#F5F7FA;"></div>
+            </div>
+            <span class="text-xs font-semibold">Hybrid</span>
+          </button>
+          <button type="button" data-set-theme="dark" class="theme-opt-btn p-3 rounded-xl border text-center transition-all">
+            <div class="w-full h-8 rounded-lg border mb-2" style="background:#161B24; border-color:#313A4C;"></div>
+            <span class="text-xs font-semibold">Dark</span>
+          </button>
+          <button type="button" data-set-theme="light" class="theme-opt-btn p-3 rounded-xl border text-center transition-all">
+            <div class="w-full h-8 rounded-lg border mb-2" style="background:#FFFFFF; border-color:#E2E8F0;"></div>
+            <span class="text-xs font-semibold">Light</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Greeting Name -->
+      <div class="card-surface p-4">
+        <h2 class="text-sm font-bold mb-1">Judul / Sapaan Beranda</h2>
+        <p class="text-xs mb-3" style="color: var(--text-muted);">Contoh: "Catat Keuangan Harian" atau "Halo, Pengguna!"</p>
+        <div class="flex items-center gap-2 w-full">
+          <input id="input-greeting" type="text" class="input-surface flex-1 min-w-0 w-full px-3.5 py-2.5 text-sm" placeholder="Catat Keuangan Harian">
+          <button id="btn-save-greeting" type="button" class="btn-gradient shrink-0 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">Simpan</button>
+        </div>
+      </div>
+
+      <!-- Data & Export -->
+      <div class="card-surface p-4 space-y-2.5">
+        <h2 class="text-sm font-bold mb-1">Data Lokal &amp; Ekspor</h2>
+        <p class="text-xs mb-3" style="color: var(--text-muted);">Semua data tersimpan cepat di perangkat ini tanpa perlu login.</p>
+
+        <button id="btn-export-csv" type="button"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl transition-colors"
+          style="background: var(--surface-2);">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--income-bg); color: var(--income-color);">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            </span>
+            <div class="text-left">
+              <div class="text-sm font-semibold">Ekspor ke CSV</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">Siap dibuka di Excel atau Google Sheets</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4" style="color: var(--text-muted);"></i>
+        </button>
+
+        <button id="btn-backup-json" type="button"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl transition-colors"
+          style="background: var(--surface-2);">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(45, 140, 230, 0.14); color: #2D8CE6;">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </span>
+            <div class="text-left">
+              <div class="text-sm font-semibold">Backup Data (JSON)</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">Unduh cadangan seluruh transaksi &amp; kategori</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4" style="color: var(--text-muted);"></i>
+        </button>
+
+        <label class="w-full flex items-center justify-between p-3.5 rounded-xl cursor-pointer transition-colors"
+          style="background: var(--surface-2);">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(45, 140, 230, 0.14); color: #2D8CE6;">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+            </span>
+            <div class="text-left">
+              <div class="text-sm font-semibold">Pulihkan Backup (JSON)</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">Impor file cadangan sebelumnya</div>
+            </div>
+          </div>
+          <input id="input-import-json" type="file" accept=".json" class="hidden">
+          <i data-lucide="chevron-right" class="w-4 h-4" style="color: var(--text-muted);"></i>
+        </label>
+
+        <div class="pt-2">
+          <button id="btn-reset-all" type="button"
+            class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold transition-colors"
+            style="background: var(--expense-bg); color: var(--expense-color);">
+            Hapus Semua Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Tentang Aplikasi & Kredit Pembuat -->
+      <div class="card-surface p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Tentang Aplikasi</h2>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+            style="background: var(--surface-2); color: var(--text-muted);">v1.2</span>
+        </div>
+        <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+          Catat Keuangan Harian dirancang minimalis untuk membantu pencatatan pemasukan dan pengeluaran harian secara cepat langsung dari perangkat Anda.
+        </p>
+        <div class="pt-2 border-t flex items-center justify-between gap-3" style="border-color: var(--border);">
+          <div class="min-w-0">
+            <div class="text-[11px]" style="color: var(--text-muted);">Dibuat oleh</div>
+            <div class="text-sm font-bold truncate">6485yefan_</div>
+          </div>
+          <a href="https://instagram.com/6485yefan_" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-opacity hover:opacity-90"
+            style="background: linear-gradient(135deg, #E1306C 0%, #F77737 100%); color: #FFFFFF;">
+            <i data-lucide="instagram" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>@6485yefan_</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav px-3 py-2">
+    <div class="grid grid-cols-5 items-center">
+      <button type="button" data-nav="home" class="nav-item active flex flex-col items-center gap-1 py-1">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">Beranda</span>
+      </button>
+      <button type="button" data-nav="reports" class="nav-item flex flex-col items-center gap-1 py-1">
+        <i data-lucide="file-bar-chart-2" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Laporan</span>
+      </button>
+      <div class="flex justify-center -mt-7">
+        <button id="btn-fab-add" type="button" aria-label="Tambah Transaksi"
+          class="fab-btn w-14 h-14 rounded-full flex items-center justify-center">
+          <i data-lucide="plus" class="w-7 h-7"></i>
+        </button>
+      </div>
+      <button type="button" data-nav="categories" class="nav-item flex flex-col items-center gap-1 py-1">
+        <i data-lucide="folder" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Kategori</span>
+      </button>
+      <button type="button" data-nav="settings" class="nav-item flex flex-col items-center gap-1 py-1">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[11px] font-medium">Pengaturan</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ==================== FULL-SCREEN SHEET: TAMBAH / EDIT TRANSAKSI ==================== -->
+<div id="tx-sheet" class="sheet-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
+  <div class="sheet-panel">
+    <!-- Top Header matching hihu.png -->
+    <div class="header-band header-curved px-5 pt-5 pb-6">
+      <div class="flex items-center justify-between">
+        <button id="btn-close-tx-top" type="button" class="w-9 h-9 rounded-full flex items-center justify-center"
+          style="background: rgba(148, 163, 184, 0.14); color: var(--header-text);">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <h2 id="tx-sheet-title" class="text-lg font-bold">Tambah Transaksi</h2>
+        <button id="btn-delete-tx" type="button" title="Hapus Transaksi"
+          class="w-9 h-9 rounded-full flex items-center justify-center hidden"
+          style="background: rgba(238, 117, 102, 0.2); color: #F87171;">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+        <div id="tx-header-spacer" class="w-9 h-9"></div>
+      </div>
+
+      <!-- Segmented Toggle: Pengeluaran / Pemasukan -->
+      <div class="grid grid-cols-2 gap-1.5 mt-4 p-1 rounded-full" style="background: rgba(148, 163, 184, 0.18);">
+        <button id="seg-expense" type="button" class="py-2.5 rounded-full text-sm font-semibold transition-all">Pengeluaran</button>
+        <button id="seg-income" type="button" class="py-2.5 rounded-full text-sm font-semibold transition-all">Pemasukan</button>
+      </div>
+    </div>
+
+    <!-- Form Body -->
+    <form id="tx-form" class="flex-1 px-5 pt-5 pb-8 space-y-5">
+      <input type="hidden" id="tx-edit-id" value="">
+
+      <!-- Jumlah (Rupiah) -->
+      <div>
+        <label for="tx-amount" class="block text-sm font-semibold mb-2">Jumlah (Rupiah)</label>
+        <div class="input-surface flex items-center justify-between px-4 py-3">
+          <span class="text-xl font-bold" style="color: var(--text-muted);">Rp</span>
+          <input id="tx-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
+            class="w-full bg-transparent text-right text-3xl font-extrabold outline-none tabular-nums"
+            style="color: var(--expense-color);">
+        </div>
+        <div class="flex gap-2 mt-2 overflow-x-auto pb-0.5">
+          <button type="button" id="btn-insert-comma" class="px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0" style="background: var(--surface-2); color: var(--text-main);">, Koma</button>
+          <button type="button" data-quick-amt="15000" class="quick-amt-btn px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums shrink-0" style="background: var(--surface-2); color: var(--text-muted);">+15rb</button>
+          <button type="button" data-quick-amt="25000" class="quick-amt-btn px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums shrink-0" style="background: var(--surface-2); color: var(--text-muted);">+25rb</button>
+          <button type="button" data-quick-amt="50000" class="quick-amt-btn px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums shrink-0" style="background: var(--surface-2); color: var(--text-muted);">+50rb</button>
+          <button type="button" data-quick-amt="100000" class="quick-amt-btn px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums shrink-0" style="background: var(--surface-2); color: var(--text-muted);">+100rb</button>
+        </div>
+      </div>
+
+      <!-- Kategori Grid 3x2 -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-semibold">Kategori</label>
+          <span id="tx-cat-selected-label" class="text-xs font-medium" style="color: var(--text-muted);"></span>
+        </div>
+        <div id="tx-category-grid" class="grid grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Tanggal, Jam & Catatan -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <label for="tx-date" class="block text-sm font-semibold">Tanggal &amp; Waktu</label>
+            <p id="tx-date-pretty" class="text-sm font-medium mt-0.5 tabular-nums truncate" style="color: var(--text-main);"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label title="Ubah Tanggal" class="relative flex items-center justify-center w-10 h-10 rounded-xl cursor-pointer"
+              style="background: var(--surface-2); color: var(--text-main);">
+              <i data-lucide="calendar" class="w-5 h-5"></i>
+              <input id="tx-date" type="date" class="absolute inset-0 opacity-0 cursor-pointer">
+            </label>
+            <label title="Ubah Jam" class="relative flex items-center justify-center w-10 h-10 rounded-xl cursor-pointer"
+              style="background: var(--surface-2); color: var(--text-main);">
+              <i data-lucide="clock" class="w-5 h-5"></i>
+              <input id="tx-time" type="time" class="absolute inset-0 opacity-0 cursor-pointer">
+            </label>
+          </div>
+        </div>
+        <input id="tx-note" type="text" placeholder="Catatan (misal: Beli makan malam)"
+          class="input-surface w-full px-4 py-3 text-sm">
+      </div>
+
+      <!-- Metode Pembayaran -->
+      <div>
+        <label class="block text-sm font-semibold mb-2">Metode Pembayaran</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-payment="Tunai/Cash" class="pay-pill min-w-0 flex items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs">
+            <i data-lucide="banknote" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">Tunai/Cash</span>
+          </button>
+          <button type="button" data-payment="Debit/Transfer" class="pay-pill min-w-0 flex items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">Debit/Transfer</span>
+          </button>
+          <button type="button" data-payment="E-Wallet" class="pay-pill min-w-0 flex items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs">
+            <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="truncate">E-Wallet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Submit & Cancel CTA matching hihu.png -->
+      <div class="flex items-center gap-3 pt-2">
+        <button id="btn-submit-tx" type="submit"
+          class="btn-gradient flex-1 py-3.5 rounded-full text-base font-bold shadow-lg">
+          Simpan Transaksi
+        </button>
+        <button id="btn-close-tx-bottom" type="button" aria-label="Batal"
+          class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-colors"
+          style="background: var(--surface-2); color: var(--text-main);">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TAMBAH KATEGORI ==================== -->
+<div id="cat-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="card-surface w-full max-w-sm p-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-bold">Tambah Kategori Baru</h3>
+      <button id="btn-close-cat-modal" type="button" class="w-8 h-8 rounded-full flex items-center justify-center" style="background: var(--surface-2);">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form id="cat-form" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold mb-1.5">Tipe Kategori</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="new-cat-expense" class="py-2 rounded-xl text-xs font-semibold border transition-all">Pengeluaran</button>
+          <button type="button" id="new-cat-income" class="py-2 rounded-xl text-xs font-semibold border transition-all">Pemasukan</button>
+        </div>
+      </div>
+      <div>
+        <label for="new-cat-name" class="block text-xs font-semibold mb-1.5">Nama Kategori</label>
+        <input id="new-cat-name" type="text" placeholder="Misal: Kesehatan, Pendidikan" required
+          class="input-surface w-full px-3.5 py-2.5 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1.5">Pilih Ikon</label>
+        <div id="new-cat-icons" class="grid grid-cols-5 gap-2"></div>
+      </div>
+      <button type="submit" class="btn-gradient w-full py-3 rounded-full text-sm font-bold">Simpan Kategori</button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MODAL: KONFIRMASI IN-PAGE ==================== -->
+<div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="card-surface w-full max-w-sm p-5 space-y-4">
+    <h3 id="confirm-title" class="text-base font-bold">Konfirmasi</h3>
+    <p id="confirm-msg" class="text-sm" style="color: var(--text-muted);"></p>
+    <div class="flex gap-2.5 justify-end pt-1">
+      <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold" style="background: var(--surface-2); color: var(--text-main);">Batal</button>
+      <button id="btn-confirm-ok" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: #E05246;">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'catat_keuangan_harian_v2';
+
+  const DEFAULT_CATEGORIES = [
+    // Expense
+    { id: 'cat_food', name: 'Makanan & Minuman', type: 'expense', icon: 'utensils', builtin: true },
+    { id: 'cat_shop', name: 'Belanja', type: 'expense', icon: 'shopping-cart', builtin: true },
+    { id: 'cat_transport', name: 'Transportasi', type: 'expense', icon: 'car', builtin: true },
+    { id: 'cat_fun', name: 'Hiburan', type: 'expense', icon: 'gamepad-2', builtin: true },
+    { id: 'cat_home', name: 'Kebutuhan Rumah', type: 'expense', icon: 'home', builtin: true },
+    { id: 'cat_other_exp', name: 'Lainnya', type: 'expense', icon: 'more-horizontal', builtin: true },
+    // Income
+    { id: 'cat_salary', name: 'Gaji', type: 'income', icon: 'wallet', builtin: true },
+    { id: 'cat_bonus', name: 'Bonus', type: 'income', icon: 'gift', builtin: true },
+    { id: 'cat_biz', name: 'Usaha', type: 'income', icon: 'briefcase', builtin: true },
+    { id: 'cat_invest', name: 'Investasi', type: 'income', icon: 'trending-up', builtin: true },
+    { id: 'cat_other_inc', name: 'Lainnya', type: 'income', icon: 'more-horizontal', builtin: true }
+  ];
+
+  const ICON_CHOICES = [
+    'utensils', 'coffee', 'shopping-cart', 'car', 'bike',
+    'home', 'gamepad-2', 'heart-pulse', 'graduation-cap', 'smartphone',
+    'wallet', 'briefcase', 'gift', 'trending-up', 'tag'
+  ];
+
+  let state = {
+    view: 'home',
+    theme: 'hybrid',
+    greeting: 'Catat Keuangan Harian',
+    reportPeriod: 'month',
+    catTab: 'expense',
+    transactions: [],
+    categories: [],
+    // Form state
+    formType: 'expense',
+    formCategoryId: 'cat_food',
+    formPayment: 'Tunai/Cash',
+    newCatType: 'expense',
+    newCatIcon: 'tag'
+  };
+
+  let homeChartInstance = null;
+  let categoryChartInstance = null;
+  let confirmCallback = null;
+  let toastTimer = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+        if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
+        if (parsed.theme) state.theme = parsed.theme;
+        if (parsed.greeting) state.greeting = parsed.greeting;
+        return;
+      }
+    } catch (e) {
+      // Fallback to in-memory
+    }
+    state.transactions = [];
+    state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        theme: state.theme,
+        greeting: state.greeting,
+        transactions: state.transactions,
+        categories: state.categories
+      }));
+    } catch (e) {
+      // Ignore storage quota / sandbox block
+    }
+  }
+
+  function round2(num) {
+    return Math.round((Number(num) || 0) * 100) / 100;
+  }
+
+  function formatRp(num) {
+    const val = round2(num);
+    const abs = Math.abs(val);
+    const sign = val < 0 ? '-' : '';
+    const hasCents = Math.abs(abs - Math.trunc(abs)) > 1e-9;
+    const formatted = abs.toLocaleString('id-ID', hasCents
+      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+      : { maximumFractionDigits: 0 }
+    );
+    return sign + 'Rp ' + formatted;
+  }
+
+  function formatRpCompact(num) {
+    const val = round2(num);
+    const abs = Math.abs(val);
+    const sign = val < 0 ? '-' : '';
+    if (abs >= 1e12) return sign + 'Rp ' + (abs / 1e12).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' T';
+    if (abs >= 1e9) return sign + 'Rp ' + (abs / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M';
+    if (abs >= 1e8) return sign + 'Rp ' + (abs / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+    return formatRp(val);
+  }
+
+  function formatNumberInput(numStr) {
+    const raw = String(numStr || '');
+    const hasComma = raw.includes(',');
+    const parts = raw.split(',');
+    const intDigits = parts[0].replace(/\D/g, '').slice(0, 15);
+    const decDigits = hasComma ? parts.slice(1).join('').replace(/\D/g, '').slice(0, 2) : '';
+    if (!intDigits && !hasComma) return '';
+    const formattedInt = intDigits ? Number(intDigits).toLocaleString('id-ID') : '0';
+    return hasComma ? `${formattedInt},${decDigits}` : formattedInt;
+  }
+
+  function formatNumberForInput(num) {
+    const val = round2(num);
+    if (!val) return '';
+    const hasCents = Math.abs(val - Math.trunc(val)) > 1e-9;
+    return val.toLocaleString('id-ID', hasCents
+      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+      : { maximumFractionDigits: 0 }
+    );
+  }
+
+  function parseFormattedNumber(str) {
+    const raw = String(str || '').trim();
+    if (!raw) return 0;
+    const parts = raw.split(',');
+    const intDigits = parts[0].replace(/\D/g, '').slice(0, 15);
+    const decDigits = parts.length > 1 ? parts.slice(1).join('').replace(/\D/g, '').slice(0, 2) : '';
+    const combined = (intDigits || '0') + (decDigits ? '.' + decDigits : '');
+    const val = parseFloat(combined);
+    return Number.isFinite(val) ? round2(val) : 0;
+  }
+
+  const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+  function formatDateID(isoDate) {
+    if (!isoDate) return '';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const y = parts[0];
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    return `${d} ${MONTHS_ID[m] || ''} ${y}`;
+  }
+
+  function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getCurrentTimeHHMM() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function getLatestDataMonthKey() {
+    if (!state.transactions.length) return getTodayISO().slice(0, 7);
+    const sorted = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+    return sorted[0].date.slice(0, 7);
+  }
+
+  function getCategoryById(id) {
+    return state.categories.find(c => c.id === id) || {
+      id: 'unknown', name: 'Lainnya', type: 'expense', icon: 'tag'
+    };
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function openConfirm(title, message, onOk) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = message;
+    confirmCallback = onOk;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+  }
+
+  function closeConfirm() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    confirmCallback = null;
+  }
+
+  function applyTheme(themeName) {
+    state.theme = themeName;
+    document.documentElement.setAttribute('data-theme', themeName);
+    saveState();
+    updateThemeButtons();
+    renderHomeChart();
+    if (state.view === 'reports') renderCategoryChart();
+  }
+
+  function updateThemeButtons() {
+    document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+      const active = btn.getAttribute('data-set-theme') === state.theme;
+      btn.style.borderColor = active ? '#23A6C8' : 'var(--border)';
+      btn.style.backgroundColor = active ? 'rgba(35, 166, 200, 0.12)' : 'transparent';
+    });
+  }
+
+  function switchView(viewName) {
+    state.view = viewName;
+    ['home', 'reports', 'categories', 'settings'].forEach(v => {
+      const sec = document.getElementById('view-' + v);
+      if (sec) sec.classList.toggle('hidden', v !== viewName);
+    });
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      const isAct = btn.getAttribute('data-nav') === viewName;
+      btn.classList.toggle('active', isAct);
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    renderActiveView();
+  }
+
+  function renderActiveView() {
+    if (state.view === 'home') renderHome();
+    else if (state.view === 'reports') renderReports();
+    else if (state.view === 'categories') renderCategoriesView();
+    else if (state.view === 'settings') renderSettings();
+    refreshIcons();
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  // ==================== RENDER HOME ====================
+  function renderHome() {
+    document.getElementById('home-title').textContent = state.greeting;
+    const latestMonth = getLatestDataMonthKey();
+    const [ly, lm] = latestMonth.split('-');
+    document.getElementById('home-date-sub').textContent = `Ringkasan aktif • ${MONTHS_ID[parseInt(lm, 10) - 1]} ${ly}`;
+
+    let totalIncome = 0;
+    let totalExpense = 0;
+    let monthInc = 0;
+    let monthExp = 0;
+
+    state.transactions.forEach(tx => {
+      const amt = Number(tx.amount) || 0;
+      if (tx.type === 'income') {
+        totalIncome += amt;
+        if (tx.date.startsWith(latestMonth)) monthInc += amt;
+      } else {
+        totalExpense += amt;
+        if (tx.date.startsWith(latestMonth)) monthExp += amt;
+      }
+    });
+
+    const balance = round2(totalIncome - totalExpense);
+    const balEl = document.getElementById('home-balance');
+    const balText = formatRp(balance);
+    balEl.textContent = balText;
+    balEl.classList.remove('text-3xl', 'text-2xl', 'text-xl');
+    if (balText.length > 18) balEl.classList.add('text-xl');
+    else if (balText.length > 14) balEl.classList.add('text-2xl');
+    else balEl.classList.add('text-3xl');
+    document.getElementById('home-month-summary').textContent =
+      `Masuk ${formatRpCompact(monthInc)} • Keluar ${formatRpCompact(monthExp)}`;
+
+    renderHomeChart();
+
+    const recentEl = document.getElementById('home-recent-list');
+    const sorted = [...state.transactions].sort((a, b) => {
+      if (b.date !== a.date) return b.date.localeCompare(a.date);
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    const recent = sorted.slice(0, 5);
+    if (!recent.length) {
+      recentEl.innerHTML = `
+        <div class="card-surface p-6 text-center">
+          <p class="text-sm font-semibold">Belum ada transaksi</p>
+          <p class="text-xs mt-1" style="color: var(--text-muted);">Tekan tombol + di bawah untuk mulai mencatat keuangan harian Anda.</p>
+        </div>
+      `;
+      return;
+    }
+
+    recentEl.innerHTML = recent.map(tx => buildTxRowHTML(tx)).join('');
+  }
+
+  function buildTxRowHTML(tx) {
+    const cat = getCategoryById(tx.categoryId);
+    const isInc = tx.type === 'income';
+    const bg = isInc ? 'var(--income-bg)' : 'var(--expense-bg)';
+    const col = isInc ? 'var(--income-color)' : 'var(--expense-color)';
+    const prefix = isInc ? '+ ' : '- ';
+    const title = tx.note ? escapeHTML(tx.note) : escapeHTML(cat.name);
+
+    return `
+      <button type="button" data-edit-tx="${tx.id}"
+        class="tx-row-btn w-full card-surface px-3.5 py-3 flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.99]">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: ${bg}; color: ${col};">
+            <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold truncate">${title}</div>
+            <div class="text-[11px] truncate mt-0.5 tabular-nums" style="color: var(--text-muted);">
+              ${escapeHTML(cat.name)} • ${formatDateID(tx.date)}${tx.time ? ', ' + escapeHTML(tx.time) : ''} • ${escapeHTML(tx.payment)}
+            </div>
+          </div>
+        </div>
+        <div class="text-sm font-bold tabular-nums shrink-0" style="color: ${col};">
+          ${prefix}${formatRp(tx.amount)}
+        </div>
+      </button>
+    `;
+  }
+
+  function escapeHTML(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderHomeChart() {
+    const canvas = document.getElementById('homeChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const latestKey = getLatestDataMonthKey();
+    const [ly, lm] = latestKey.split('-').map(Number);
+
+    const months = [];
+    for (let i = 4; i >= 0; i--) {
+      const d = new Date(ly, lm - 1 - i, 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      months.push({
+        key: `${y}-${m}`,
+        label: MONTHS_SHORT[d.getMonth()],
+        income: 0,
+        expense: 0
+      });
+    }
+
+    state.transactions.forEach(tx => {
+      const mKey = tx.date.slice(0, 7);
+      const bucket = months.find(b => b.key === mKey);
+      if (bucket) {
+        if (tx.type === 'income') bucket.income += Number(tx.amount) || 0;
+        else bucket.expense += Number(tx.amount) || 0;
+      }
+    });
+
+    const styles = getComputedStyle(document.documentElement);
+    const gridColor = styles.getPropertyValue('--chart-grid').trim() || 'rgba(100,112,132,0.14)';
+    const tickColor = styles.getPropertyValue('--chart-tick').trim() || '#647084';
+
+    const incData = months.map(m => Math.round(m.income / 1000));
+    const expData = months.map(m => Math.round(m.expense / 1000));
+    const netData = months.map(m => Math.max(0, Math.round((m.income - m.expense) / 1000)));
+
+    if (homeChartInstance) {
+      homeChartInstance.destroy();
+    }
+
+    homeChartInstance = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: months.map(m => m.label),
+        datasets: [
+          {
+            type: 'line',
+            label: 'Sisa Bersih',
+            data: netData,
+            borderColor: '#2D8CE6',
+            backgroundColor: '#2D8CE6',
+            borderWidth: 2,
+            tension: 0.38,
+            pointRadius: 3,
+            order: 0
+          },
+          {
+            type: 'bar',
+            label: 'Pemasukan',
+            data: incData,
+            backgroundColor: '#1FB5A0',
+            borderRadius: 5,
+            barPercentage: 0.65,
+            order: 1
+          },
+          {
+            type: 'bar',
+            label: 'Pengeluaran',
+            data: expData,
+            backgroundColor: '#EE7566',
+            borderRadius: 5,
+            barPercentage: 0.65,
+            order: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${formatRp(ctx.raw * 1000)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: tickColor, font: { size: 11, family: 'Inter' } }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: gridColor },
+            border: { display: false },
+            ticks: {
+              color: tickColor,
+              font: { size: 10, family: 'Inter' },
+              callback: v => v >= 1000 ? (v / 1000) + 'jt' : v + 'rb'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // ==================== RENDER REPORTS ====================
+  function getFilteredTransactionsByPeriod() {
+    const latestKey = getLatestDataMonthKey();
+    const [ly, lm] = latestKey.split('-').map(Number);
+
+    return state.transactions.filter(tx => {
+      if (state.reportPeriod === 'all') return true;
+      if (state.reportPeriod === 'month') return tx.date.startsWith(latestKey);
+      if (state.reportPeriod === '3months') {
+        const cutoff = new Date(ly, lm - 3, 1);
+        const cutoffISO = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-01`;
+        return tx.date >= cutoffISO;
+      }
+      return true;
+    });
+  }
+
+  function renderReports() {
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      const act = btn.getAttribute('data-period') === state.reportPeriod;
+      btn.style.background = act ? '#FFFFFF' : 'transparent';
+      btn.style.color = act ? '#18202C' : 'var(--header-text)';
+    });
+
+    const periodTxs = getFilteredTransactionsByPeriod();
+    let inc = 0, exp = 0;
+    periodTxs.forEach(tx => {
+      if (tx.type === 'income') inc += Number(tx.amount) || 0;
+      else exp += Number(tx.amount) || 0;
+    });
+
+    const repIncEl = document.getElementById('rep-income');
+    const repExpEl = document.getElementById('rep-expense');
+    const netEl = document.getElementById('rep-net');
+    repIncEl.textContent = formatRpCompact(inc);
+    repIncEl.title = formatRp(inc);
+    repExpEl.textContent = formatRpCompact(exp);
+    repExpEl.title = formatRp(exp);
+    netEl.textContent = formatRpCompact(round2(inc - exp));
+    netEl.title = formatRp(round2(inc - exp));
+    netEl.style.color = (inc - exp) >= 0 ? 'var(--income-color)' : 'var(--expense-color)';
+
+    renderCategoryChart(periodTxs);
+    renderReportTxList(periodTxs);
+  }
+
+  function renderCategoryChart(periodTxs) {
+    const txs = periodTxs || getFilteredTransactionsByPeriod();
+    const expTxs = txs.filter(t => t.type === 'expense');
+    const totalsMap = {};
+    let grandExp = 0;
+    expTxs.forEach(t => {
+      totalsMap[t.categoryId] = (totalsMap[t.categoryId] || 0) + (Number(t.amount) || 0);
+      grandExp += Number(t.amount) || 0;
+    });
+
+    const entries = Object.entries(totalsMap)
+      .map(([catId, total]) => ({ cat: getCategoryById(catId), total }))
+      .sort((a, b) => b.total - a.total);
+
+    const palette = ['#EE7566', '#2D8CE6', '#1FB5A0', '#F59E0B', '#8B5CF6', '#EC4899', '#64748B'];
+    const barsEl = document.getElementById('rep-category-bars');
+    const chartWrap = document.getElementById('rep-chart-wrap');
+    const canvas = document.getElementById('categoryChart');
+
+    if (categoryChartInstance) {
+      categoryChartInstance.destroy();
+      categoryChartInstance = null;
+    }
+
+    if (!entries.length || grandExp === 0) {
+      chartWrap.classList.add('hidden');
+      barsEl.innerHTML = `<p class="text-xs text-center py-4" style="color: var(--text-muted);">Belum ada pengeluaran pada periode ini.</p>`;
+      return;
+    }
+
+    chartWrap.classList.remove('hidden');
+
+    if (canvas && typeof Chart !== 'undefined') {
+      categoryChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: entries.map(e => e.cat.name),
+          datasets: [{
+            data: entries.map(e => e.total),
+            backgroundColor: entries.map((_, i) => palette[i % palette.length]),
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.label}: ${formatRp(ctx.raw)}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    barsEl.innerHTML = entries.map((e, i) => {
+      const pct = Math.round((e.total / grandExp) * 100);
+      const color = palette[i % palette.length];
+      return `
+        <div>
+          <div class="flex items-center justify-between gap-2 text-xs mb-1">
+            <span class="font-semibold flex items-center gap-2 min-w-0 truncate">
+              <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:${color};"></span>
+              <span class="truncate">${escapeHTML(e.cat.name)}</span>
+            </span>
+            <span class="tabular-nums font-semibold shrink-0 text-right" title="${formatRp(e.total)}">${formatRpCompact(e.total)} <span style="color:var(--text-muted);">(${pct}%)</span></span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--surface-2);">
+            <div class="h-full rounded-full" style="width:${pct}%; background:${color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderReportTxList(periodTxs) {
+    const q = (document.getElementById('rep-search').value || '').trim().toLowerCase();
+    const fType = document.getElementById('rep-filter-type').value;
+    const fPay = document.getElementById('rep-filter-payment').value;
+
+    const filtered = (periodTxs || getFilteredTransactionsByPeriod())
+      .filter(tx => {
+        if (fType !== 'all' && tx.type !== fType) return false;
+        if (fPay !== 'all' && tx.payment !== fPay) return false;
+        if (q) {
+          const cat = getCategoryById(tx.categoryId);
+          const hay = `${tx.note || ''} ${cat.name} ${tx.payment}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (b.date !== a.date ? b.date.localeCompare(a.date) : (b.createdAt || 0) - (a.createdAt || 0)));
+
+    const listEl = document.getElementById('rep-tx-list');
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="card-surface p-5 text-center text-xs" style="color: var(--text-muted);">Tidak ada transaksi yang cocok dengan filter.</div>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(tx => buildTxRowHTML(tx)).join('');
+    refreshIcons();
+  }
+
+  // ==================== RENDER CATEGORIES VIEW ====================
+  function renderCategoriesView() {
+    document.querySelectorAll('.cat-tab-btn').forEach(btn => {
+      const act = btn.getAttribute('data-cattype') === state.catTab;
+      btn.style.background = act ? '#FFFFFF' : 'transparent';
+      btn.style.color = act ? '#18202C' : 'var(--header-text)';
+    });
+
+    const cats = state.categories.filter(c => c.type === state.catTab);
+    const listEl = document.getElementById('cat-manage-list');
+
+    listEl.innerHTML = cats.map(c => {
+      const txs = state.transactions.filter(t => t.categoryId === c.id);
+      const sum = txs.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+      const bg = c.type === 'income' ? 'var(--income-bg)' : 'var(--expense-bg)';
+      const col = c.type === 'income' ? 'var(--income-color)' : 'var(--expense-color)';
+      return `
+        <div class="card-surface px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${bg}; color:${col};">
+              <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold truncate">${escapeHTML(c.name)}</div>
+              <div class="text-[11px] tabular-nums" style="color: var(--text-muted);">${txs.length} transaksi • ${formatRp(sum)}</div>
+            </div>
+          </div>
+          ${c.builtin
+            ? `<span class="text-[10px] font-semibold px-2 py-1 rounded-full" style="background: var(--surface-2); color: var(--text-muted);">Bawaan</span>`
+            : `<button type="button" data-del-cat="${c.id}" class="del-cat-btn w-8 h-8 rounded-lg flex items-center justify-center" style="background: var(--expense-bg); color: var(--expense-color);" title="Hapus Kategori">
+                 <i data-lucide="trash-2" class="w-4 h-4"></i>
+               </button>`
+          }
+        </div>
+      `;
+    }).join('');
+    refreshIcons();
+  }
+
+  // ==================== RENDER SETTINGS ====================
+  function renderSettings() {
+    updateThemeButtons();
+    document.getElementById('input-greeting').value = state.greeting;
+  }
+
+  // ==================== TX FORM SHEET ====================
+  function openTxSheet(modeType, editTxId) {
+    const sheet = document.getElementById('tx-sheet');
+    const titleEl = document.getElementById('tx-sheet-title');
+    const delBtn = document.getElementById('btn-delete-tx');
+    const spacer = document.getElementById('tx-header-spacer');
+    const editIdInput = document.getElementById('tx-edit-id');
+
+    if (editTxId) {
+      const tx = state.transactions.find(t => t.id === editTxId);
+      if (!tx) return;
+      editIdInput.value = tx.id;
+      titleEl.textContent = 'Edit Transaksi';
+      delBtn.classList.remove('hidden');
+      spacer.classList.add('hidden');
+      state.formType = tx.type;
+      state.formCategoryId = tx.categoryId;
+      state.formPayment = tx.payment || 'Tunai/Cash';
+      document.getElementById('tx-amount').value = formatNumberForInput(tx.amount);
+      document.getElementById('tx-date').value = tx.date;
+      document.getElementById('tx-time').value = tx.time || getCurrentTimeHHMM();
+      document.getElementById('tx-note').value = tx.note || '';
+      document.getElementById('btn-submit-tx').textContent = 'Simpan Perubahan';
+    } else {
+      editIdInput.value = '';
+      titleEl.textContent = 'Tambah Transaksi';
+      delBtn.classList.add('hidden');
+      spacer.classList.remove('hidden');
+      state.formType = modeType || 'expense';
+      const firstCat = state.categories.find(c => c.type === state.formType);
+      state.formCategoryId = firstCat ? firstCat.id : 'cat_food';
+      state.formPayment = 'Tunai/Cash';
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-date').value = getTodayISO();
+      document.getElementById('tx-time').value = getCurrentTimeHHMM();
+      document.getElementById('tx-note').value = '';
+      document.getElementById('btn-submit-tx').textContent = 'Simpan Transaksi';
+    }
+
+    updateTxFormUI();
+    window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' });
+    document.body.style.overflow = 'hidden';
+    sheet.classList.remove('hidden');
+    const panel = sheet.querySelector('.sheet-panel');
+    if (panel) panel.scrollTop = 0;
+    refreshIcons();
+    setTimeout(() => {
+      const inp = document.getElementById('tx-amount');
+      if (inp && typeof inp.focus === 'function') {
+        try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+      }
+    }, 260);
+  }
+
+  function closeTxSheet() {
+    document.getElementById('tx-sheet').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function updateTxFormUI() {
+    const isExp = state.formType === 'expense';
+    const segExp = document.getElementById('seg-expense');
+    const segInc = document.getElementById('seg-income');
+
+    segExp.style.background = isExp ? '#EE7566' : 'transparent';
+    segExp.style.color = isExp ? '#FFFFFF' : 'var(--header-sub)';
+    segInc.style.background = !isExp ? '#1FB5A0' : 'transparent';
+    segInc.style.color = !isExp ? '#FFFFFF' : 'var(--header-sub)';
+
+    document.getElementById('tx-amount').style.color = isExp ? 'var(--expense-color)' : 'var(--income-color)';
+
+    // Date & Time pretty label
+    const dateVal = document.getElementById('tx-date').value || getTodayISO();
+    const timeVal = document.getElementById('tx-time').value || getCurrentTimeHHMM();
+    document.getElementById('tx-date-pretty').textContent = `${formatDateID(dateVal)} • ${timeVal}`;
+
+    // Categories grid
+    const cats = state.categories.filter(c => c.type === state.formType);
+    if (!cats.some(c => c.id === state.formCategoryId) && cats.length) {
+      state.formCategoryId = cats[0].id;
+    }
+    const selCat = cats.find(c => c.id === state.formCategoryId);
+    document.getElementById('tx-cat-selected-label').textContent = selCat ? selCat.name : '';
+
+    const gridEl = document.getElementById('tx-category-grid');
+    gridEl.innerHTML = cats.map(c => {
+      const selected = c.id === state.formCategoryId;
+      const selClass = selected ? (isExp ? 'selected-expense' : 'selected-income') : '';
+      return `
+        <button type="button" data-pick-cat="${c.id}"
+          class="cat-tile ${selClass} p-3 flex flex-col items-center justify-center gap-1.5 text-center min-h-[76px]">
+          <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+          <span class="text-[11px] font-semibold leading-tight line-clamp-2">${escapeHTML(c.name)}</span>
+        </button>
+      `;
+    }).join('');
+
+    // Payment pills
+    document.querySelectorAll('.pay-pill').forEach(btn => {
+      btn.classList.toggle('selected', btn.getAttribute('data-payment') === state.formPayment);
+    });
+
+    refreshIcons();
+  }
+
+  // ==================== EXPORT / BACKUP ====================
+  function exportCSV() {
+    if (!state.transactions.length) {
+      showToast('Belum ada data transaksi untuk diekspor');
+      return;
+    }
+    const headers = ['Tanggal', 'Waktu', 'Tipe', 'Kategori', 'Catatan', 'Metode Pembayaran', 'Nominal (IDR)'];
+    const sorted = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+    const rows = sorted.map(tx => {
+      const cat = getCategoryById(tx.categoryId);
+      const tipe = tx.type === 'income' ? 'Pemasukan' : 'Pengeluaran';
+      const cols = [tx.date, tx.time || '', tipe, cat.name, tx.note || '', tx.payment || '', tx.amount];
+      return cols.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+    });
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    triggerDownload(csv, `catat-keuangan-${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+    showToast('File CSV berhasil diunduh');
+  }
+
+  function backupJSON() {
+    const payload = JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      theme: state.theme,
+      greeting: state.greeting,
+      categories: state.categories,
+      transactions: state.transactions
+    }, null, 2);
+    triggerDownload(payload, `backup-keuangan-${getTodayISO()}.json`, 'application/json');
+    showToast('Backup JSON berhasil diunduh');
+  }
+
+  function triggerDownload(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ==================== ADD CATEGORY MODAL ====================
+  function openCatModal() {
+    state.newCatType = state.catTab;
+    state.newCatIcon = 'tag';
+    document.getElementById('new-cat-name').value = '';
+    updateCatModalUI();
+    document.getElementById('cat-modal').classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function updateCatModalUI() {
+    const expBtn = document.getElementById('new-cat-expense');
+    const incBtn = document.getElementById('new-cat-income');
+    const isExp = state.newCatType === 'expense';
+    expBtn.style.background = isExp ? 'var(--expense-bg)' : 'transparent';
+    expBtn.style.borderColor = isExp ? 'var(--expense-pill)' : 'var(--border)';
+    expBtn.style.color = isExp ? 'var(--expense-color)' : 'var(--text-muted)';
+
+    incBtn.style.background = !isExp ? 'var(--income-bg)' : 'transparent';
+    incBtn.style.borderColor = !isExp ? 'var(--income-pill)' : 'var(--border)';
+    incBtn.style.color = !isExp ? 'var(--income-color)' : 'var(--text-muted)';
+
+    document.getElementById('new-cat-icons').innerHTML = ICON_CHOICES.map(ic => {
+      const sel = ic === state.newCatIcon;
+      return `
+        <button type="button" data-pick-icon="${ic}"
+          class="icon-pick-btn h-10 rounded-xl flex items-center justify-center border transition-all"
+          style="border-color:${sel ? '#23A6C8' : 'var(--border)'}; background:${sel ? 'rgba(35,166,200,0.14)' : 'var(--surface-2)'}; color: var(--text-main);">
+          <i data-lucide="${ic}" class="w-4 h-4"></i>
+        </button>
+      `;
+    }).join('');
+    refreshIcons();
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  function bindEvents() {
+    // Bottom nav
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-nav')));
+    });
+
+    // Quick theme cycle in Home header
+    document.getElementById('btn-quick-theme').addEventListener('click', () => {
+      const order = ['hybrid', 'dark', 'light'];
+      const next = order[(order.indexOf(state.theme) + 1) % order.length];
+      applyTheme(next);
+      const names = { hybrid: 'Hybrid', dark: 'Dark Mode', light: 'Light Mode' };
+      showToast(`Tema: ${names[next]}`);
+    });
+
+    // Open Add Tx
+    document.getElementById('btn-fab-add').addEventListener('click', () => openTxSheet('expense'));
+    document.getElementById('btn-quick-income').addEventListener('click', () => openTxSheet('income'));
+    document.getElementById('btn-quick-expense').addEventListener('click', () => openTxSheet('expense'));
+    document.getElementById('btn-see-all').addEventListener('click', () => switchView('reports'));
+
+    // Close Add Tx
+    document.getElementById('btn-close-tx-top').addEventListener('click', closeTxSheet);
+    document.getElementById('btn-close-tx-bottom').addEventListener('click', closeTxSheet);
+
+    // Segmented type toggle inside Tx form
+    document.getElementById('seg-expense').addEventListener('click', () => {
+      state.formType = 'expense';
+      updateTxFormUI();
+    });
+    document.getElementById('seg-income').addEventListener('click', () => {
+      state.formType = 'income';
+      updateTxFormUI();
+    });
+
+    // Auto-format Rupiah input
+    const amtInput = document.getElementById('tx-amount');
+    amtInput.addEventListener('input', () => {
+      amtInput.value = formatNumberInput(amtInput.value);
+    });
+
+    // Quick comma helper button (for mobile keyboards without a comma key)
+    document.getElementById('btn-insert-comma').addEventListener('click', () => {
+      if (!amtInput.value.includes(',')) {
+        amtInput.value = (amtInput.value || '0') + ',';
+      }
+      amtInput.focus();
+    });
+
+    // Quick amount chips
+    document.querySelectorAll('.quick-amt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const add = parseInt(btn.getAttribute('data-quick-amt'), 10) || 0;
+        const curr = parseFormattedNumber(amtInput.value);
+        amtInput.value = formatNumberForInput(round2(curr + add));
+      });
+    });
+
+    // Category selection delegation inside Tx form
+    document.getElementById('tx-category-grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-pick-cat]');
+      if (!btn) return;
+      state.formCategoryId = btn.getAttribute('data-pick-cat');
+      updateTxFormUI();
+    });
+
+    // Date & Time change
+    const updateDateTimePretty = () => {
+      const dVal = document.getElementById('tx-date').value || getTodayISO();
+      const tVal = document.getElementById('tx-time').value || getCurrentTimeHHMM();
+      document.getElementById('tx-date-pretty').textContent = `${formatDateID(dVal)} • ${tVal}`;
+    };
+    document.getElementById('tx-date').addEventListener('change', updateDateTimePretty);
+    document.getElementById('tx-time').addEventListener('change', updateDateTimePretty);
+
+    // Payment method selection
+    document.querySelectorAll('.pay-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.formPayment = btn.getAttribute('data-payment');
+        updateTxFormUI();
+      });
+    });
+
+    // Submit Transaction
+    document.getElementById('tx-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = parseFormattedNumber(amtInput.value);
+      if (amount <= 0) {
+        showToast('Masukkan nominal lebih dari Rp 0');
+        amtInput.focus();
+        return;
+      }
+      const editId = document.getElementById('tx-edit-id').value;
+      const date = document.getElementById('tx-date').value || getTodayISO();
+      const time = document.getElementById('tx-time').value || getCurrentTimeHHMM();
+      const note = document.getElementById('tx-note').value.trim();
+
+      if (editId) {
+        const idx = state.transactions.findIndex(t => t.id === editId);
+        if (idx !== -1) {
+          state.transactions[idx] = {
+            ...state.transactions[idx],
+            type: state.formType,
+            amount,
+            categoryId: state.formCategoryId,
+            date,
+            time,
+            note,
+            payment: state.formPayment
+          };
+        }
+        showToast('Transaksi diperbarui');
+      } else {
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          type: state.formType,
+          amount,
+          categoryId: state.formCategoryId,
+          date,
+          time,
+          note,
+          payment: state.formPayment,
+          createdAt: Date.now()
+        });
+        showToast('Transaksi tersimpan');
+      }
+      saveState();
+      closeTxSheet();
+      renderActiveView();
+    });
+
+    // Delete Transaction from Edit Sheet
+    document.getElementById('btn-delete-tx').addEventListener('click', () => {
+      const editId = document.getElementById('tx-edit-id').value;
+      if (!editId) return;
+      openConfirm('Hapus Transaksi?', 'Transaksi ini akan dihapus permanen dan saldo Anda akan dihitung ulang.', () => {
+        state.transactions = state.transactions.filter(t => t.id !== editId);
+        saveState();
+        closeTxSheet();
+        renderActiveView();
+        showToast('Transaksi dihapus');
+      });
+    });
+
+    // Delegated click on any transaction row (Home & Reports)
+    document.body.addEventListener('click', e => {
+      const rowBtn = e.target.closest('[data-edit-tx]');
+      if (rowBtn) {
+        openTxSheet(null, rowBtn.getAttribute('data-edit-tx'));
+      }
+    });
+
+    // Reports period & filters
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.reportPeriod = btn.getAttribute('data-period');
+        renderReports();
+      });
+    });
+    document.getElementById('rep-search').addEventListener('input', () => renderReportTxList());
+    document.getElementById('rep-filter-type').addEventListener('change', () => renderReportTxList());
+    document.getElementById('rep-filter-payment').addEventListener('change', () => renderReportTxList());
+    document.getElementById('btn-report-export').addEventListener('click', exportCSV);
+
+    // Categories tab & add/delete
+    document.querySelectorAll('.cat-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.catTab = btn.getAttribute('data-cattype');
+        renderCategoriesView();
+      });
+    });
+    document.getElementById('btn-open-add-cat').addEventListener('click', openCatModal);
+    document.getElementById('btn-close-cat-modal').addEventListener('click', () => {
+      document.getElementById('cat-modal').classList.add('hidden');
+    });
+    document.getElementById('new-cat-expense').addEventListener('click', () => {
+      state.newCatType = 'expense';
+      updateCatModalUI();
+    });
+    document.getElementById('new-cat-income').addEventListener('click', () => {
+      state.newCatType = 'income';
+      updateCatModalUI();
+    });
+    document.getElementById('new-cat-icons').addEventListener('click', e => {
+      const btn = e.target.closest('[data-pick-icon]');
+      if (!btn) return;
+      state.newCatIcon = btn.getAttribute('data-pick-icon');
+      updateCatModalUI();
+    });
+    document.getElementById('cat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('new-cat-name').value.trim();
+      if (!name) return;
+      state.categories.push({
+        id: 'cat_custom_' + Date.now(),
+        name,
+        type: state.newCatType,
+        icon: state.newCatIcon,
+        builtin: false
+      });
+      saveState();
+      document.getElementById('cat-modal').classList.add('hidden');
+      state.catTab = state.newCatType;
+      renderCategoriesView();
+      showToast(`Kategori "${name}" ditambahkan`);
+    });
+
+    document.getElementById('cat-manage-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-del-cat]');
+      if (!btn) return;
+      const catId = btn.getAttribute('data-del-cat');
+      const cat = getCategoryById(catId);
+      openConfirm('Hapus Kategori?', `Transaksi dengan kategori "${cat.name}" akan dipindahkan ke Lainnya.`, () => {
+        const fallbackId = cat.type === 'income' ? 'cat_other_inc' : 'cat_other_exp';
+        state.transactions.forEach(t => {
+          if (t.categoryId === catId) t.categoryId = fallbackId;
+        });
+        state.categories = state.categories.filter(c => c.id !== catId);
+        saveState();
+        renderCategoriesView();
+        showToast('Kategori dihapus');
+      });
+    });
+
+    // Settings
+    document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.getAttribute('data-set-theme'));
+        showToast('Tema diperbarui');
+      });
+    });
+
+    document.getElementById('btn-save-greeting').addEventListener('click', () => {
+      const val = document.getElementById('input-greeting').value.trim();
+      state.greeting = val || 'Catat Keuangan Harian';
+      saveState();
+      showToast('Sapaan beranda disimpan');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+    document.getElementById('btn-backup-json').addEventListener('click', backupJSON);
+
+    document.getElementById('input-import-json').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.transactions)) throw new Error('Invalid');
+          state.transactions = data.transactions;
+          if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
+          if (data.theme) state.theme = data.theme;
+          if (data.greeting) state.greeting = data.greeting;
+          saveState();
+          applyTheme(state.theme);
+          renderActiveView();
+          showToast('Data backup berhasil dipulihkan');
+        } catch (err) {
+          showToast('File backup tidak valid');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      openConfirm('Hapus Semua Data?', 'Seluruh riwayat transaksi akan dihapus. Pastikan Anda sudah ekspor CSV/backup terlebih dahulu.', () => {
+        state.transactions = [];
+        saveState();
+        renderActiveView();
+        showToast('Semua transaksi telah dihapus');
+      });
+    });
+
+    // Confirm modal buttons
+    document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+      const cb = confirmCallback;
+      closeConfirm();
+      if (typeof cb === 'function') cb();
+    });
+  }
+
+  // Init
+  loadState();
+  document.documentElement.setAttribute('data-theme', state.theme);
+  bindEvents();
+  switchView('home');
+
+  // Dismiss animated splash screen smoothly
+  const splashEl = document.getElementById('splash-screen');
+  if (splashEl) {
+    setTimeout(() => {
+      splashEl.classList.add('fade-out');
+      setTimeout(() => splashEl.classList.add('hidden'), 380);
+    }, 850);
+  }
+  // Register Service Worker for Offline & Installable PWA support
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
